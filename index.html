@@ -8,7 +8,7 @@
   <style>
     :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
     body { max-width: 820px; margin: 32px auto; padding: 0 18px; line-height: 1.45; }
-    textarea, input { width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0 16px; }
+    textarea, input, select { width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0 16px; }
     textarea { min-height: 180px; resize: vertical; }
     button { padding: 11px 16px; margin: 4px 8px 4px 0; cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: .55; }
@@ -31,6 +31,16 @@
     <label for="message">Message</label>
     <textarea id="message" placeholder="Enter the approved message"></textarea>
 
+    <label for="destination">Open chats with</label>
+    <select id="destination">
+      <option value="mobile" selected>WhatsApp mobile app (recommended on phones)</option>
+      <option value="web">WhatsApp Web (desktop)</option>
+    </select>
+    <p>
+      If both WhatsApp and WhatsApp Business are installed, choose WhatsApp Business when your phone asks.
+      Your phone controls which installed app handles the link.
+    </p>
+
     <label for="delay">Minimum delay before opening the next chat (seconds)</label>
     <input id="delay" type="number" min="60" max="600" step="10" value="90">
 
@@ -51,6 +61,7 @@
       const numbersEl = document.querySelector('#numbers');
       const messageEl = document.querySelector('#message');
       const delayEl = document.querySelector('#delay');
+      const destinationEl = document.querySelector('#destination');
       const startBtn = document.querySelector('#start');
       const openBtn = document.querySelector('#open');
       const nextBtn = document.querySelector('#next');
@@ -120,8 +131,11 @@
 
       openBtn.addEventListener('click', () => {
         if (index >= numbers.length) return;
-        const url = `https://web.whatsapp.com/send?phone=${numbers[index]}&text=${encodeURIComponent(messageEl.value)}`;
-        window.open(url, 'whatsapp-manual-chat');
+        const encodedMessage = encodeURIComponent(messageEl.value);
+        const url = destinationEl.value === 'web'
+          ? `https://web.whatsapp.com/send?phone=${numbers[index]}&text=${encodedMessage}`
+          : `https://wa.me/${numbers[index]}?text=${encodedMessage}`;
+        window.location.href = url;
         statusEl.textContent = `Chat opened for +${numbers[index]}.\nReview the recipient and message, then click Send in WhatsApp yourself.\nReturn here afterward and click “I handled this chat”.`;
         openBtn.disabled = true;
         nextBtn.disabled = false;

@@ -2,6 +2,8 @@
 
 A small, privacy-friendly browser tool that opens one WhatsApp Web chat at a time with a prefilled message.
 
+On mobile, the default `wa.me` link opens an installed WhatsApp application. If both WhatsApp and WhatsApp Business are installed, the phone may ask which app should handle the link. WhatsApp Web remains available as an explicit desktop option.
+
 The tool **never sends messages automatically**. The user must review the recipient and message and click WhatsApp's own **Send** button. A configurable cooldown (minimum 60 seconds) must complete before the next chat can be opened.
 
 ## Use it
