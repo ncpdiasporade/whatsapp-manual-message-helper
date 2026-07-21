@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A consent-first, manual helper for opening one WhatsApp chat at a time with a prefilled message.">
+  <title>Manual WhatsApp Message Helper</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 820px; margin: 32px auto; padding: 0 18px; line-height: 1.45; }
+    textarea, input { width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0 16px; }
+    textarea { min-height: 180px; resize: vertical; }
+    button { padding: 11px 16px; margin: 4px 8px 4px 0; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    .panel { border: 1px solid #8886; border-radius: 12px; padding: 18px; margin: 18px 0; }
+    .warning { border-left: 4px solid #d98b00; padding-left: 12px; }
+    #status { white-space: pre-wrap; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Manual WhatsApp Message Helper</h1>
+  <p class="warning">
+    This helper never clicks Send. Only message people who have consented to be contacted.
+    A delay cannot guarantee that WhatsApp will not restrict an account.
+  </p>
+
+  <div class="panel">
+    <label for="numbers">Phone numbers (one per line, including country code)</label>
+    <textarea id="numbers" placeholder="+491234567890&#10;+491234567891"></textarea>
+
+    <label for="message">Message</label>
+    <textarea id="message" placeholder="Enter the approved message"></textarea>
+
+    <label for="delay">Minimum delay before opening the next chat (seconds)</label>
+    <input id="delay" type="number" min="60" max="600" step="10" value="90">
+
+    <button id="start">Start / Reset</button>
+    <button id="open" disabled>Open current chat</button>
+    <button id="next" disabled>I handled this chat — start cooldown</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+
+  <div class="panel">
+    <div id="status">Add numbers and a message, then press Start.</div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const numbersEl = document.querySelector('#numbers');
+      const messageEl = document.querySelector('#message');
+      const delayEl = document.querySelector('#delay');
+      const startBtn = document.querySelector('#start');
+      const openBtn = document.querySelector('#open');
+      const nextBtn = document.querySelector('#next');
+      const stopBtn = document.querySelector('#stop');
+      const statusEl = document.querySelector('#status');
+
+      let numbers = [];
+      let index = 0;
+      let cooldownTimer = null;
+      let readyAt = 0;
+
+      const cleanNumber = value => value.replace(/[^\d]/g, '');
+
+      function stopTimer() {
+        if (cooldownTimer) clearInterval(cooldownTimer);
+        cooldownTimer = null;
+      }
+
+      function showReady() {
+        stopTimer();
+        if (index >= numbers.length) {
+          statusEl.textContent = `Finished the list (${numbers.length} chats handled).`;
+          openBtn.disabled = true;
+          nextBtn.disabled = true;
+          return;
+        }
+        statusEl.textContent = `Ready for ${index + 1} of ${numbers.length}: +${numbers[index]}\nClick “Open current chat”.`;
+        openBtn.disabled = false;
+        nextBtn.disabled = true;
+      }
+
+      function beginCooldown() {
+        openBtn.disabled = true;
+        nextBtn.disabled = true;
+        index += 1;
+        if (index >= numbers.length) return showReady();
+
+        const seconds = Math.max(60, Math.min(600, Number(delayEl.value) || 90));
+        readyAt = Date.now() + seconds * 1000;
+
+        const update = () => {
+          const remaining = Math.max(0, Math.ceil((readyAt - Date.now()) / 1000));
+          statusEl.textContent = `Cooldown: ${remaining}s\nNext: ${index + 1} of ${numbers.length}, +${numbers[index]}`;
+          if (remaining === 0) showReady();
+        };
+
+        update();
+        cooldownTimer = setInterval(update, 500);
+      }
+
+      startBtn.addEventListener('click', () => {
+        stopTimer();
+        numbers = numbersEl.value
+          .split(/\r?\n/)
+          .map(cleanNumber)
+          .filter(Boolean);
+
+        if (!numbers.length || !messageEl.value.trim()) {
+          statusEl.textContent = 'Please provide at least one valid number and a message.';
+          return;
+        }
+
+        index = 0;
+        stopBtn.disabled = false;
+        showReady();
+      });
+
+      openBtn.addEventListener('click', () => {
+        if (index >= numbers.length) return;
+        const url = `https://web.whatsapp.com/send?phone=${numbers[index]}&text=${encodeURIComponent(messageEl.value)}`;
+        window.open(url, 'whatsapp-manual-chat');
+        statusEl.textContent = `Chat opened for +${numbers[index]}.\nReview the recipient and message, then click Send in WhatsApp yourself.\nReturn here afterward and click “I handled this chat”.`;
+        openBtn.disabled = true;
+        nextBtn.disabled = false;
+      });
+
+      nextBtn.addEventListener('click', beginCooldown);
+
+      stopBtn.addEventListener('click', () => {
+        stopTimer();
+        openBtn.disabled = true;
+        nextBtn.disabled = true;
+        stopBtn.disabled = true;
+        statusEl.textContent = `Stopped after ${index} of ${numbers.length} chats.`;
+      });
+    })();
+  </script>
+</body>
+</html>
